@@ -1,8 +1,7 @@
-﻿REM Это однострочный комментарий
+REM server config
 let name := 123;
-let slovar := {
-    key1 -> @"строка",
+let my_dict := {
+    key1 -> @"hello",
     key2 -> 456
 };
-let result := .[имя].;
-let result := .[имя].;
+let result := .[name].;
