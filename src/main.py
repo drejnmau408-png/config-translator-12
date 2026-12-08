@@ -3,20 +3,22 @@ import os
 import re
 import json
 import argparse
-from lark import Lark, Transformer, v_args
+from lark import Lark, Transformer
 
 # ============ ГРАММАТИКА ЯЗЫКА (ВАРИАНТ 12) ============
 grammar = r"""
     start: statement+
-    statement: "let" NAME ":=" value ";"
+    statement: "let" NAME ":=" value ";" -> declaration
+             | COMMENT -> comment_stmt
     ?value: dict | string | math | NUMBER
     dict: "{" pair ("," pair)* "}"
     pair: NAME "->" value
     math: ".[" NAME "]."
     string: STRING
     STRING: /@"[^"]*"/
-    NAME: /[a-z][az0-9_]*/
+    NAME: /[a-z][a-z0-9_]*/
     NUMBER: /[+-]?\d+/
+    COMMENT: /REM.*/
     %import common.WS
     %ignore WS
 """
@@ -25,16 +27,32 @@ grammar = r"""
 class TreeToDict(Transformer):
     def __init__(self):
         super().__init__()
-        self.vars = {}  # Хранилище для переменных
+        self.vars = {}
+        self.comments = []
 
     def start(self, items):
-        return dict(items)
+        # Собираем только объявления в result
+        result = {}
+        for item in items:
+            if isinstance(item, tuple):
+                result[item[0]] = item[1]
+        
+        # Если были комментарии, добавляем их в конец
+        if self.comments:
+            result["_comments"] = self.comments
+            
+        return result
 
-    def statement(self, items):
+    def declaration(self, items):
         name = str(items[0])
         value = items[1]
-        self.vars[name] = value  # Запоминаем переменную
+        self.vars[name] = value
         return (name, value)
+
+    def comment_stmt(self, items):
+        # Сохраняем текст комментария
+        self.comments.append(str(items[0]))
+        return None
 
     def dict(self, items):
         return dict(items)
@@ -43,12 +61,10 @@ class TreeToDict(Transformer):
         return (str(items[0]), items[1])
 
     def string(self, items):
-        # Убираем @" и " по краям
         return str(items[0])[2:-1]
 
     def math(self, items):
         var_name = str(items[0])
-        # Берем значение из памяти, если нет - ошибка
         if var_name in self.vars:
             return self.vars[var_name]
         else:
@@ -74,9 +90,8 @@ def main():
     with open(args.file, 'r', encoding='utf-8') as f:
         content = f.read()
 
-    # Очистка от BOM и комментариев REM
+    # Очистка от BOM (комментарии теперь парсятся Ларком!)
     content = content.replace('\ufeff', '')
-    content = re.sub(r'REM.*', '', content)
     content = content.strip()
 
     lark_parser = Lark(grammar, parser='lalr', start='start')
@@ -88,7 +103,6 @@ def main():
         return
 
     tree = lark_parser.parse(content)
-    # Важно: используем один экземпляр трансформера, чтобы self.vars сохранялся
     transformer = TreeToDict()
     data = transformer.transform(tree)
     
