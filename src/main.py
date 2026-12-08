@@ -1,9 +1,10 @@
 import sys
 import os
 import json
+import argparse
 
 def tokenize(text):
-    """Разбивает текст на токены."""
+    """Лексический анализатор."""
     tokens = []
     i = 0
     while i < len(text):
@@ -45,20 +46,18 @@ def tokenize(text):
     return tokens
 
 class Parser:
-    """Парсер учебного конфигурационного языка."""
+    """Синтаксический анализатор."""
     def __init__(self, tokens):
         self.tokens = tokens
         self.pos = 0
         self.vars = {}
 
     def peek(self):
-        """Возвращает текущий токен."""
         if self.pos < len(self.tokens):
             return self.tokens[self.pos]
         return None
 
     def consume(self, expected=None):
-        """Съедает токен."""
         token = self.peek()
         if expected and token != expected:
             print(f'Error: expected {expected}, got {token}')
@@ -67,7 +66,6 @@ class Parser:
         return token
 
     def parse(self):
-        """Парсит все объявления."""
         result = {}
         while self.peek() is not None:
             if self.peek() == 'let':
@@ -84,7 +82,6 @@ class Parser:
         return result
 
     def parse_value(self):
-        """Парсит значение (число, строку, словарь, математику)."""
         token = self.peek()
         if token == '{':
             return self.parse_dict()
@@ -104,7 +101,6 @@ class Parser:
             sys.exit(1)
 
     def parse_dict(self):
-        """Парсит словарь."""
         self.consume('{')
         table = {}
         while self.peek() != '}':
@@ -118,7 +114,6 @@ class Parser:
         return table
 
     def parse_math(self):
-        """Парсит вычисления."""
         self.consume('.[')
         var_name = self.consume()
         self.consume('].')
@@ -129,22 +124,34 @@ class Parser:
             sys.exit(1)
 
 def main():
-    """Точка входа."""
-    if len(sys.argv) < 2:
-        print('Error: no input file provided.')
+    """Точка входа с поддержкой этапов."""
+    parser = argparse.ArgumentParser()
+    parser.add_argument("file", help="Input file")
+    parser.add_argument("--stage", type=int, choices=[1, 2, 3], help="Stage to run")
+    args = parser.parse_args()
+
+    if not os.path.exists(args.file):
+        print(f'Error: file {args.file} not found.')
         sys.exit(1)
-    input_file = sys.argv[1]
-    if not os.path.exists(input_file):
-        print(f'Error: file {input_file} not found.')
-        sys.exit(1)
-    with open(input_file, 'r', encoding='utf-8') as f:
+        
+    with open(args.file, 'r', encoding='utf-8') as f:
         content = f.read()
-    
+
     tokens = tokenize(content)
-    parser = Parser(tokens)
-    data = parser.parse()
-    
-    print('--- JSON Output ---')
+    if args.stage == 1:
+        print('--- Tokens (Stage 1) ---')
+        for t in tokens:
+            print(t)
+        return
+
+    p = Parser(tokens)
+    data = p.parse()
+    if args.stage == 2:
+        print('--- Parsed Data (Stage 2) ---')
+        print(data)
+        return
+
+    print('--- JSON Output (Stage 3) ---')
     print(json.dumps(data, indent=4, ensure_ascii=False))
 
 if __name__ == '__main__':
