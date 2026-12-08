@@ -15,7 +15,7 @@ grammar = r"""
     math: ".[" NAME "]."
     string: STRING
     STRING: /@"[^"]*"/
-    NAME: /[a-zA-Zа-яА-Я_][a-zA-Zа-яА-Я0-9_]*/
+    NAME: /[a-z][az0-9_]*/
     NUMBER: /[+-]?\d+/
     %import common.WS
     %ignore WS
