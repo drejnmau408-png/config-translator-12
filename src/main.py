@@ -68,10 +68,16 @@ class TreeToDict(Transformer):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--output", required=True, help="Output JSON file")
+    parser.add_argument("file", nargs="?", help="Input file (optional)")
+    parser.add_argument("--output", help="Output JSON file (optional)")
     args = parser.parse_args()
 
-    content = sys.stdin.read()
+    if args.file:
+        with open(args.file, "r", encoding="utf-8") as f:
+            content = f.read()
+    else:
+        content = sys.stdin.read()
+
     content = content.replace("\ufeff", "").strip()
 
     lark_parser = Lark(grammar, parser="lalr", start="start")
@@ -79,8 +85,13 @@ def main():
     transformer = TreeToDict()
     data = transformer.transform(tree)
 
-    with open(args.output, "w", encoding="utf-8") as f:
-        json.dump(data, f, indent=4, ensure_ascii=False)
+    json_text = json.dumps(data, indent=4, ensure_ascii=False)
+
+    if args.output:
+        with open(args.output, "w", encoding="utf-8") as f:
+            f.write(json_text)
+    else:
+        print(json_text)
 
 if __name__ == "__main__":
     main()
