@@ -1,12 +1,11 @@
 import sys
-import re
 import json
 import argparse
 from lark import Lark, Transformer
 
 grammar = r"""
     start: statement+
-    statement: "let" NAME ":=" value ";" -> declaration
+    statement: NAME ":=" value ";" -> declaration
              | COMMENT -> comment_stmt
     ?value: dict | string | math | NUMBER
     dict: "{" pair ("," pair)* "}"
@@ -15,7 +14,7 @@ grammar = r"""
     string: STRING
     STRING: /@"[^"]*"/
     NAME: /[a-z][a-z0-9_]*/
-    NUMBER: /0[0o][0-7]+/
+    NUMBER: /0[o0][0-7]+/
     COMMENT: /REM.*/
     %import common.WS
     %ignore WS
