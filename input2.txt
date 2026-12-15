@@ -1,7 +1,8 @@
-﻿REM Конфигурация базы данных
-let хост := @"localhost";
-let порт := 5432;
-let база := {
-    имя -> @"my_database",
-    пользователь -> @"admin"
+REM database config
+host := @"localhost";
+port := 0o5432;
+db_info := {
+    db_name => @"my_database",
+    user => @"admin"
 };
+backup_port := .[port].;
