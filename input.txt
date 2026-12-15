@@ -1,7 +1,7 @@
 REM server config
-let name := 123;
-let my_dict := {
-    key1 -> @"hello",
-    key2 -> 456
+name := 0o173;
+my_dict := {
+    key1 => @"hello",
+    key2 => 0o710
 };
-let result := .[name].;
+result := .[name].;
