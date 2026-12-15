@@ -1,42 +1,57 @@
+"""Tests for variant 12 translator."""
 import sys
-import os
-import importlib.util
+import json
+import subprocess
 
-# Подгружаем main.py
-file_path = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'src', 'main.py'))
-spec = importlib.util.spec_from_file_location("main", file_path)
-main_module = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(main_module)
 
-Lark = main_module.Lark
-grammar = main_module.grammar
-TreeToDict = main_module.TreeToDict
+def run_translator(text, out="out.json"):
+    """Run translator with given input and return JSON."""
+    res = subprocess.run(
+        [sys.executable, "src/main.py", "--output", out],
+        input=text,
+        text=True,
+        capture_output=True
+    )
+    assert res.returncode == 0, res.stderr
+    with open(out, "r", encoding="utf-8") as f:
+        return json.load(f)
 
-def parse_text(text):
-    parser = Lark(grammar, parser='lalr', start='start')
-    tree = parser.parse(text)
-    transformer = TreeToDict()
-    return transformer.transform(tree)
 
-def test_simple_let():
-    result = parse_text("let x := 10;")
-    assert result['x'] == 10
+def test_let():
+    """Test variable declaration."""
+    data = run_translator("x := 0o10;\n")
+    assert data["x"] == 8
+
 
 def test_dict():
-    result = parse_text("let d := { a -> 1, b -> 2 };")
-    assert result['d'] == {'a': 1, 'b': 2}
+    """Test dictionary parsing."""
+    data = run_translator("d := { a => 0o1, b => 0o2 };\n")
+    assert data["d"] == {"a": 1, "b": 2}
+
 
 def test_string():
-    result = parse_text('let s := @"hello";')
-    assert result['s'] == 'hello'
+    """Test string parsing."""
+    data = run_translator('s := @"hello";\n')
+    assert data["s"] == "hello"
+
 
 def test_math():
-    result = parse_text("let a := 5; let b := .[a].;")
-    assert result['b'] == 5
+    """Test computation."""
+    data = run_translator("a := 0o5;\nb := .[a].;\n")
+    assert data["b"] == 5
 
-if __name__ == '__main__':
-    test_simple_let()
+
+def test_comment():
+    """Test comment preservation."""
+    data = run_translator("REM comment\nx := 0o7;\n")
+    assert "_comments" in data
+    assert data["_comments"][0].startswith("REM")
+
+
+if __name__ == "__main__":
+    test_let()
     test_dict()
     test_string()
     test_math()
+    test_comment()
     print("All tests passed!")
